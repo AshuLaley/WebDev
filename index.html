@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Answer Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, legible from a few feet away
+   IDEA: a lock screen that opens to a reading screen
+   PICTURE: the lock card itself, then the answer
+   COLOUR and TYPE: black/white plus mint; Space Grotesk + Inter
+   LAYOUT: centered lock, then a single wide reading column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#111,#f2f2f2);--mint:#b8f5d0;--mut:light-dark(#555,#aaa);--line:light-dark(#e5e5e5,#262626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+#lock{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--mint);color:#111}
+.card{width:min(420px,100%);text-align:center}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Space Grotesk",sans-serif;margin:0 0 12px;text-wrap:balance}
+.card p{margin:0 0 24px;color:#234}
+form{display:flex;gap:8px}
+input{flex:1;font:20px Inter,sans-serif;padding:12px 14px;border:2px solid #111;border-radius:10px;background:#fff;color:#111;min-height:52px}
+button{font:600 17px Inter,sans-serif;padding:0 20px;min-height:52px;border:0;border-radius:10px;background:#111;color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #111;outline-offset:2px}
+#err{min-height:24px;margin-top:12px;font-size:15px;color:#a00}
+#main{display:none;max-width:900px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:24px}
+.top b{font:700 22px "Space Grotesk",sans-serif}.top span{color:var(--mut);font-size:14px}
+#out h2{font:700 clamp(26px,3.4vw,36px)/1.15 "Space Grotesk",sans-serif;margin:1.4em 0 .4em}
+#out h2:first-child{margin-top:0}
+#out .q{background:var(--mint);color:#111;padding:10px 14px;border-radius:10px;font-weight:600;margin:0 0 12px}
+#out pre{background:light-dark(#f4f4f4,#161616);padding:14px;border-radius:10px;overflow-x:auto;font-size:15px}
+#out code{overflow-wrap:anywhere}
+#out hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+</style></head><body>
+<section id="lock"><div class="card">
+<h1>Answer Screen</h1><p>Enter the password to see the answers.</p>
+<form id="f"><input id="pw" type="password" autocomplete="current-password" aria-label="Password" autofocus><button>Open</button></form>
+<div id="err" role="alert"></div></div></section>
+<main id="main"><div class="top"><b>Answers</b><span>Updated 01 Dec, 02:01 PM IST · refresh for new answers</span></div><div id="out"></div></main>
+<script>
+{const D={"s": "Zai2uvbZAxzxzpEAMrtJNg==", "v": "7IsQ5VQ7IDiGS+uj", "i": 200000, "c": "DMAo4qnCayhuiBpiiQz+7NUdEXa0q0wxvRimr33o+bkW5V2ekyYLyW1UNEc6Kudlcn8tzL/0WPmySiodDl+0j64iXse+iwAZiVAm0wiPfiQ9TjzqR8C5wR5PNdZp8gwBkt1dbWmaT1YdLAQ6VIJYQzdlXbIm/JXFZRUx0SIMyJeiY1U+kYC0woNek2obozO2BC2fM0YonAS7wIIcTEYPapEZt19ttoLa4W7LdPSW"};
+const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function open(pw){
+ const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(D.s),iterations:D.i,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+ const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(D.v)},k,b(D.c));
+ document.getElementById('out').innerHTML=new TextDecoder().decode(p);
+ document.getElementById('lock').style.display='none';document.getElementById('main').style.display='block';
+}
+let saved=null;try{saved=sessionStorage.getItem('pw')}catch(e){}
+if(saved)open(saved).catch(()=>{});
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const pw=document.getElementById('pw').value.trim();
+ try{await open(pw);try{sessionStorage.setItem('pw',pw)}catch(e){}}catch(x){document.getElementById('err').textContent='Wrong password. Try again.'}});
+}
+</script></body></html>
